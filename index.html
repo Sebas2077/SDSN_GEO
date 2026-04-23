@@ -3,11 +3,453 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Geoportal SDSN</title>
+    <title>Geoportal SDSN · Bolivia</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0f3460;
+            --primary-light: #16547a;
+            --accent: #e94560;
+            --accent-soft: rgba(233, 69, 96, 0.12);
+            --gold: #f5a623;
+            --white: #ffffff;
+            --bg: #f0f4f8;
+            --surface: #ffffff;
+            --border: #dde3ec;
+            --text: #1a2340;
+            --text-muted: #5a6a85;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --sidebar-width: 300px;
+            --header-height: 60px;
+            --radius: 10px;
+            --shadow: 0 2px 12px rgba(15,52,96,0.10);
+            --shadow-lg: 0 8px 32px rgba(15,52,96,0.16);
+            --transition: all 0.2s ease;
+            --font: 'Sora', sans-serif;
+            --color-areas: #e94560;
+            --color-limites: #0f3460;
+        }
+
+        body {
+            font-family: var(--font);
+            color: var(--text);
+            background: var(--bg);
+            overflow: hidden;
+        }
+
+        /* ─── HEADER ─────────────────────────────────── */
+        .header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: var(--header-height);
+            background: var(--primary);
+            z-index: 1000;
+            box-shadow: 0 2px 16px rgba(15,52,96,0.25);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            height: 100%;
+            padding: 0 1.5rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.875rem;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.125rem;
+            color: var(--white);
+            flex-shrink: 0;
+        }
+
+        .logo-text h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--white);
+            letter-spacing: 0.01em;
+            line-height: 1.2;
+        }
+
+        .logo-text span {
+            font-size: 0.7rem;
+            font-weight: 400;
+            color: rgba(255,255,255,0.55);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        /* ─── LAYOUT ─────────────────────────────────── */
+        .main-container {
+            display: flex;
+            height: 100vh;
+            padding-top: var(--header-height);
+        }
+
+        /* ─── SIDEBAR ─────────────────────────────────── */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            box-shadow: var(--shadow-lg);
+            overflow-y: auto;
+            padding: 1.25rem;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .sidebar::-webkit-scrollbar { width: 4px; }
+        .sidebar::-webkit-scrollbar-track { background: transparent; }
+        .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        /* ─── PANELS ─────────────────────────────────── */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            padding: 0.75rem 1rem;
+            background: var(--primary);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .panel-header i {
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        .panel-header h3 {
+            font-size: 0.825rem;
+            font-weight: 600;
+            color: var(--white);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+
+        .panel-body {
+            padding: 1rem;
+        }
+
+        /* ─── BASEMAPS ─────────────────────────────────── */
+        .basemap-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.625rem;
+        }
+
+        .basemap-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.75rem 0.5rem;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-family: var(--font);
+        }
+
+        .basemap-btn i {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+
+        .basemap-btn:hover {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .basemap-btn:hover i { color: var(--accent); }
+
+        .basemap-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--white);
+            box-shadow: 0 2px 8px rgba(15,52,96,0.3);
+        }
+
+        .basemap-btn.active i { color: var(--gold); }
+
+        /* ─── LAYERS ─────────────────────────────────── */
+        .layers-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.625rem;
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .layer-item:hover {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .layer-left {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+        }
+
+        .layer-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .layer-info { display: flex; flex-direction: column; gap: 0.1rem; }
+
+        .layer-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .layer-sublabel {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        /* Toggle switch */
+        .layer-switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+
+        .layer-switch input { opacity: 0; width: 0; height: 0; }
+
+        .layer-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--border);
+            border-radius: 22px;
+            transition: var(--transition);
+        }
+
+        .layer-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px; width: 16px;
+            left: 3px; bottom: 3px;
+            background: var(--white);
+            border-radius: 50%;
+            transition: var(--transition);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .layer-slider { background: var(--accent); }
+        input:checked + .layer-slider:before { transform: translateX(18px); }
+
+        /* Layer loading status */
+        .layer-status {
+            margin-top: 0.5rem;
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            min-height: 1rem;
+        }
+
+        .layer-status.loading { color: var(--primary-light); }
+        .layer-status.error { color: var(--error); }
+        .layer-status.success { color: var(--success); }
+
+        /* ─── LEGEND ─────────────────────────────────── */
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            padding: 0.375rem 0;
+            font-size: 0.78rem;
+            color: var(--text);
+        }
+
+        .legend-swatch {
+            width: 20px;
+            height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+            border: 1px solid rgba(0,0,0,0.12);
+        }
+
+        /* ─── MAP ─────────────────────────────────────── */
+        .map-container {
+            flex: 1;
+            position: relative;
+            background: var(--bg);
+        }
+
+        .map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ─── INFO PANEL (click popup) ──────────────── */
+        .info-panel {
+            position: absolute;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            width: 280px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+            z-index: 500;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .info-panel.hidden {
+            display: none;
+        }
+
+        .info-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        #info-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        #info-close {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+            font-size: 0.875rem;
+            padding: 0;
+            transition: var(--transition);
+        }
+
+        #info-close:hover { color: var(--white); }
+
+        .info-panel-body {
+            padding: 0.875rem 1rem;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .info-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+            padding: 0.375rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .info-row:last-child { border-bottom: none; }
+
+        .info-key {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .info-val {
+            font-size: 0.8rem;
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        /* ─── LEAFLET OVERRIDES ──────────────────────── */
+        .leaflet-popup-content-wrapper {
+            border-radius: var(--radius) !important;
+            box-shadow: var(--shadow-lg) !important;
+            font-family: var(--font) !important;
+        }
+
+        .leaflet-popup-content {
+            font-family: var(--font) !important;
+            font-size: 0.83rem !important;
+            line-height: 1.6 !important;
+        }
+
+        /* ─── RESPONSIVE ─────────────────────────────── */
+        @media (max-width: 768px) {
+            :root { --header-height: 56px; --sidebar-width: 100%; }
+
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 45vh;
+                order: 2;
+            }
+
+            .map-container {
+                order: 1;
+                height: 55vh;
+            }
+
+            .basemap-grid { grid-template-columns: repeat(4, 1fr); }
+
+            .info-panel {
+                bottom: 0; right: 0; left: 0;
+                width: 100%;
+                border-radius: var(--radius) var(--radius) 0 0;
+            }
+        }
+    </style>
 </head>
 <body>
     <header class="header">
@@ -18,7 +460,7 @@
                 </div>
                 <div class="logo-text">
                     <h1>Geoportal SDSN</h1>
-                    <span>Informacion Geografica</span>
+                    <span>Información Geográfica</span>
                 </div>
             </div>
         </div>
@@ -26,7 +468,6 @@
 
     <div class="main-container">
         <aside class="sidebar">
-
             <!-- Mapa Base -->
             <div class="panel">
                 <div class="panel-header">
@@ -50,8 +491,8 @@
                 </div>
             </div>
 
-            <!-- Leyenda -->
-            <div class="panel" id="legend-panel" style="display:none;">
+            <!-- Leyenda (dinámica) -->
+            <div class="panel" id="legend-panel" style="display: none;">
                 <div class="panel-header">
                     <i class="fas fa-palette"></i>
                     <h3>Leyenda</h3>
@@ -60,12 +501,10 @@
                     <div id="legend-content"></div>
                 </div>
             </div>
-
         </aside>
 
         <main class="map-container">
             <div id="map" class="map"></div>
-            <!-- Info panel on click -->
             <div id="info-panel" class="info-panel hidden">
                 <div class="info-panel-header">
                     <span id="info-title">Información</span>
@@ -77,6 +516,297 @@
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="script.js"></script>
+    <script>
+        // ═══════════════════════════════════════════════════
+        //  GEOPORTAL BOLIVIA — script.js (versión dinámica)
+        //  Capas: areas_p_bolivia_2025 | limites_muni_bolivia_2025
+        //  Fuente: Supabase REST API + GeoJSON
+        //  ✨ Capas apagadas por defecto + leyenda dinámica
+        // ═══════════════════════════════════════════════════
+
+        // ── SUPABASE CONFIG ────────────────────────────────
+        const SUPABASE_URL = 'https://rylzphuqizubhsnassjg.supabase.co/rest/v1';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ5bHpwaHVxaXp1YmhzbmFzc2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MDQ4ODcsImV4cCI6MjA5MjQ4MDg4N30.W0LgViqwGDytG3HGoCd5hG-qA0edSnQLuFGXonXpXmE';
+
+        const HEADERS = {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Accept': 'application/geo+json'
+        };
+
+        // ── LAYER DEFINITIONS (defaultOn: false → apagadas al inicio) ──
+        const LAYER_CONFIG = [
+            {
+                id: 'limites',
+                label: 'Límites Municipales',
+                sublabel: 'Bolivia 2025',
+                table: 'limites_muni_bolivia_2025',
+                color: '#0f3460',
+                fillColor: '#0f3460',
+                fillOpacity: 0.08,
+                weight: 1.5,
+                defaultOn: false,          // ✅ Apagada por defecto
+                popupFields: [
+                    { key: 'municipio',  label: 'Municipio' },
+                    { key: 'provincia',  label: 'Provincia' },
+                    { key: 'depart',     label: 'Departamento' },
+                    { key: 'capital',    label: 'Capital' },
+                    { key: 'pob_2024',   label: 'Población 2024', format: 'number' },
+                    { key: 'pob_2012',   label: 'Población 2012', format: 'number' },
+                    { key: 'dens_2024',  label: 'Densidad 2024 (hab/km²)', format: 'decimal' },
+                    { key: 'sup_km2',    label: 'Superficie (km²)', format: 'decimal' },
+                ]
+            },
+            {
+                id: 'areas',
+                label: 'Áreas Protegidas',
+                sublabel: 'Bolivia 2025',
+                table: 'areas_p_bolivia_2025',
+                color: '#e94560',
+                fillColor: '#e94560',
+                fillOpacity: 0.18,
+                weight: 1.5,
+                defaultOn: false,          // ✅ Apagada por defecto
+                popupFields: [
+                    { key: 'nombre',     label: 'Nombre' },
+                    { key: 'categoria',  label: 'Categoría' },
+                    { key: 'nivel',      label: 'Nivel' },
+                    { key: 'base_legal', label: 'Base Legal' },
+                    { key: 'creacion',   label: 'Año Creación' },
+                    { key: 'sup_ha',     label: 'Superficie (ha)', format: 'decimal' },
+                    { key: 'cod_sdsn',   label: 'Código SDSN' },
+                ]
+            }
+        ];
+
+        // ── BASEMAP DEFINITIONS ────────────────────────────
+        const BASEMAPS = [
+            { id: 'osm', label: 'OpenStreetMap', icon: 'fa-map', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>', maxZoom: 19 },
+            { id: 'satellite', label: 'Satélite', icon: 'fa-satellite', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '© Esri', maxZoom: 19 },
+            { id: 'topo', label: 'Topográfico', icon: 'fa-mountain', url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attribution: '© OpenTopoMap', maxZoom: 17 },
+            { id: 'dark', label: 'Oscuro', icon: 'fa-moon', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attribution: '© CartoDB', maxZoom: 19 }
+        ];
+
+        // ── STATE ──────────────────────────────────────────
+        let map;
+        let currentBasemap = null;
+        let leafletLayers = {};   // id → L.geoJSON layer
+
+        // ── INIT MAP ───────────────────────────────────────
+        function initMap() {
+            map = L.map('map', {
+                center: [-16.5, -64.5],
+                zoom: 6,
+                zoomControl: true
+            });
+            map.zoomControl.setPosition('topright');
+            map.on('click', () => closeInfoPanel());
+        }
+
+        // ── BASEMAPS UI ────────────────────────────────────
+        function initBasemaps() {
+            const container = document.getElementById('basemaps');
+            BASEMAPS.forEach(bm => {
+                const btn = document.createElement('button');
+                btn.className = 'basemap-btn' + (bm.id === 'osm' ? ' active' : '');
+                btn.innerHTML = `<i class="fas ${bm.icon}"></i><span>${bm.label}</span>`;
+                btn.addEventListener('click', () => switchBasemap(bm, btn));
+                container.appendChild(btn);
+            });
+            switchBasemap(BASEMAPS[0], container.querySelector('.basemap-btn'));
+        }
+
+        function switchBasemap(bm, btn) {
+            if (currentBasemap) map.removeLayer(currentBasemap);
+            currentBasemap = L.tileLayer(bm.url, {
+                attribution: bm.attribution,
+                maxZoom: bm.maxZoom
+            }).addTo(map);
+            document.querySelectorAll('.basemap-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // ─── LEYENDA DINÁMICA: aparece solo con capas activas ───
+        function updateLegend() {
+            const legendPanel = document.getElementById('legend-panel');
+            const legendContainer = document.getElementById('legend-content');
+            if (!legendPanel || !legendContainer) return;
+
+            legendContainer.innerHTML = '';
+            let hasActiveLayer = false;
+
+            LAYER_CONFIG.forEach(cfg => {
+                const layerObj = leafletLayers[cfg.id];
+                // Si la capa existe Y está actualmente en el mapa
+                if (layerObj && map.hasLayer(layerObj)) {
+                    hasActiveLayer = true;
+                    const legendItem = document.createElement('div');
+                    legendItem.className = 'legend-item';
+                    legendItem.innerHTML = `
+                        <div class="legend-swatch" style="background:${cfg.fillColor}; border-color:${cfg.color}; opacity:0.75;"></div>
+                        <span>${cfg.label}</span>
+                    `;
+                    legendContainer.appendChild(legendItem);
+                }
+            });
+
+            legendPanel.style.display = hasActiveLayer ? '' : 'none';
+        }
+
+        // ── CARGAR / MOSTRAR CAPA (fetch + render) ───────────
+        async function showLayer(cfg) {
+            // Si ya está en el mapa, no hacer nada (pero aseguramos leyenda)
+            if (leafletLayers[cfg.id] && map.hasLayer(leafletLayers[cfg.id])) {
+                updateLegend();
+                return;
+            }
+
+            // Si ya existe pero no está en el mapa (oculta anteriormente) → solo agregar
+            if (leafletLayers[cfg.id] && !map.hasLayer(leafletLayers[cfg.id])) {
+                leafletLayers[cfg.id].addTo(map);
+                updateLegend();
+                return;
+            }
+
+            // Primera carga: fetch GeoJSON
+            setLayerStatus(`Cargando ${cfg.label}...`, 'loading');
+            try {
+                const res = await fetch(`${SUPABASE_URL}/${cfg.table}?select=*`, { headers: HEADERS });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const geojson = await res.json();
+                if (!geojson || (!geojson.features && !Array.isArray(geojson))) {
+                    throw new Error('Respuesta no es GeoJSON válido');
+                }
+
+                const layer = L.geoJSON(geojson, {
+                    style: () => ({
+                        color: cfg.color,
+                        fillColor: cfg.fillColor,
+                        fillOpacity: cfg.fillOpacity,
+                        weight: cfg.weight,
+                        opacity: 0.85
+                    }),
+                    onEachFeature: (feature, leafletLayer) => {
+                        leafletLayer.on('click', (e) => {
+                            L.DomEvent.stopPropagation(e);
+                            showInfoPanel(feature.properties, cfg);
+                        });
+                        leafletLayer.on('mouseover', function () {
+                            this.setStyle({ fillOpacity: cfg.fillOpacity + 0.15, weight: cfg.weight + 1 });
+                        });
+                        leafletLayer.on('mouseout', function () {
+                            layer.resetStyle(this);
+                        });
+                    }
+                }).addTo(map);
+
+                leafletLayers[cfg.id] = layer;
+                const count = geojson.features ? geojson.features.length : (Array.isArray(geojson) ? geojson.length : '?');
+                setLayerStatus(`✓ ${cfg.label}: ${count} registros`, 'success');
+                setTimeout(() => setLayerStatus('', ''), 3000);
+
+                // ✅ Actualizar leyenda después de agregar
+                updateLegend();
+            } catch (err) {
+                console.error(`Error cargando ${cfg.table}:`, err);
+                setLayerStatus(`Error al cargar ${cfg.label}: ${err.message}`, 'error');
+                // Si falla, desmarcar el checkbox para mantener coherencia visual
+                const chk = document.getElementById(`toggle-${cfg.id}`);
+                if (chk) chk.checked = false;
+            }
+        }
+
+        function hideLayer(id) {
+            if (leafletLayers[id] && map.hasLayer(leafletLayers[id])) {
+                map.removeLayer(leafletLayers[id]);
+                // ✅ Actualizar leyenda (quitar entrada)
+                updateLegend();
+            }
+        }
+
+        function setLayerStatus(msg, type) {
+            const el = document.getElementById('layer-status');
+            el.textContent = msg;
+            el.className = 'layer-status' + (type ? ' ' + type : '');
+        }
+
+        // ── INTERFAZ DE CAPAS (toggle + creación visual) ─────
+        function initLayers() {
+            const container = document.getElementById('layers');
+            if (!container) return;
+
+            LAYER_CONFIG.forEach(cfg => {
+                const item = document.createElement('div');
+                item.className = 'layer-item';
+                item.innerHTML = `
+                    <div class="layer-left">
+                        <div class="layer-dot" style="background:${cfg.fillColor}; border: 2px solid ${cfg.color};"></div>
+                        <div class="layer-info">
+                            <span class="layer-label">${cfg.label}</span>
+                            <span class="layer-sublabel">${cfg.sublabel}</span>
+                        </div>
+                    </div>
+                    <label class="layer-switch">
+                        <input type="checkbox" id="toggle-${cfg.id}" ${cfg.defaultOn ? 'checked' : ''}>
+                        <span class="layer-slider"></span>
+                    </label>
+                `;
+                container.appendChild(item);
+
+                const checkbox = item.querySelector(`#toggle-${cfg.id}`);
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) {
+                        showLayer(cfg);
+                    } else {
+                        hideLayer(cfg.id);
+                    }
+                });
+
+                // No cargar automáticamente si defaultOn = false (se mantiene apagado)
+                if (cfg.defaultOn) {
+                    // En caso de que algún día se quiera activo por defecto, pero actualmente es false
+                    showLayer(cfg);
+                }
+            });
+
+            // Leyenda inicial: ninguna capa activa → panel oculto
+            updateLegend();
+        }
+
+        // ── INFO PANEL ─────────────────────────────────────
+        function showInfoPanel(props, cfg) {
+            document.getElementById('info-title').textContent = cfg.label;
+            const body = document.getElementById('info-body');
+            body.innerHTML = '';
+
+            cfg.popupFields.forEach(field => {
+                const val = props[field.key];
+                if (val === null || val === undefined || val === '') return;
+                let displayVal = val;
+                if (field.format === 'number') {
+                    displayVal = Number(val).toLocaleString('es-BO');
+                } else if (field.format === 'decimal') {
+                    displayVal = Number(val).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                const row = document.createElement('div');
+                row.className = 'info-row';
+                row.innerHTML = `<span class="info-key">${field.label}</span><span class="info-val">${displayVal}</span>`;
+                body.appendChild(row);
+            });
+            document.getElementById('info-panel').classList.remove('hidden');
+        }
+
+        function closeInfoPanel() {
+            document.getElementById('info-panel').classList.add('hidden');
+        }
+
+        // ── EVENT LISTENERS ────────────────────────────────
+        document.getElementById('info-close')?.addEventListener('click', closeInfoPanel);
+
+        // ── BOOT ───────────────────────────────────────────
+        initMap();
+        initBasemaps();
+        initLayers();
+    </script>
 </body>
 </html>
